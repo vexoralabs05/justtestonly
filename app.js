@@ -1,0 +1,15 @@
+'use strict';
+const toggle=document.querySelector('.menu-toggle'), nav=document.querySelector('.nav');
+if(toggle&&nav){function setMenu(open){nav.classList.toggle('open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close menu':'Open menu')}toggle.addEventListener('click',()=>setMenu(toggle.getAttribute('aria-expanded')==='false'));nav.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});}
+const form=document.querySelector('#enquiry-form');
+if(form){
+ const service=form.elements.service;const topic=new URLSearchParams(location.search).get('service');if(Array.from(service.options).some(x=>x.value===topic))service.value=topic;
+ const date=form.elements.departure;const now=new Date();date.min=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+ const preview=document.querySelector('#enquiry-preview'),open=document.querySelector('#open-email'),copy=document.querySelector('#copy-enquiry');let text='';
+ function clearDraft(){text='';preview.hidden=true;open.hidden=true;copy.hidden=true;open.removeAttribute('href')}
+ form.addEventListener('input',clearDraft);
+ form.addEventListener('submit',e=>{e.preventDefault();if(!form.reportValidity())return;const d=new FormData(form);const val=k=>String(d.get(k)||'').trim();if(val('return')&&val('departure')&&val('return')<val('departure')){form.elements.return.setCustomValidity('Return date must be on or after departure.');form.reportValidity();return}form.elements.return.setCustomValidity('');text=['Hello Trust Travel & Capital,','','I would like to ask about: '+val('service'),'From: '+(val('origin')||'Not decided'),'To: '+(val('destination')||'Not decided'),'Departure: '+(val('departure')||'Flexible'),'Return: '+(val('return')||'Not decided'),'Travellers: '+val('travellers'),'Name: '+val('name'),'Contact: '+val('contact'),'',val('notes')||'Please contact me to discuss options.'].join('\n');preview.textContent=text;preview.hidden=false;open.href='mailto:trusttravelandcapital@gmail.com?subject='+encodeURIComponent('Travel enquiry – '+val('service'))+'&body='+encodeURIComponent(text);open.hidden=false;copy.hidden=false;preview.focus();});
+ form.elements.return.addEventListener('input',()=>form.elements.return.setCustomValidity(''));date.addEventListener('input',()=>{form.elements.return.min=date.value||date.min;form.elements.return.setCustomValidity('')});
+ copy.addEventListener('click',async()=>{if(!text)return;try{await navigator.clipboard.writeText(text);copy.textContent='Copied ✓'}catch{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');preview.after(ta);ta.select();try{document.execCommand('copy');copy.textContent='Copied ✓'}finally{ta.remove()}}});
+ form.addEventListener('reset',()=>{clearDraft();copy.textContent='Copy message';form.elements.return.setCustomValidity('')});
+}
